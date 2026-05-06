@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -28,7 +29,18 @@ def get_running_time_entry() -> dict[str, Any] | None:
     ) as c:
         r = c.get("/me/time_entries/current")
         r.raise_for_status()
-        return r.json()
+        entry = r.json()
+
+    if entry is None:
+        return None
+
+    start = datetime.fromisoformat(entry["start"].replace("Z", "+00:00"))
+    elapsed = int((datetime.now(timezone.utc) - start).total_seconds())
+    h, rem = divmod(elapsed, 3600)
+    m, s = divmod(rem, 60)
+    entry["elapsed_seconds"] = elapsed
+    entry["elapsed"] = f"{h}h {m}m {s}s" if h else f"{m}m {s}s"
+    return entry
 
 
 if __name__ == "__main__":
